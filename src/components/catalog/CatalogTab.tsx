@@ -19,6 +19,7 @@ import {
   Save,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 
 export const READING_STATUS_OPTIONS: Array<{
@@ -61,6 +62,15 @@ function getLocalTodayIsoDate(): string {
   return `${y}-${m}-${d}`;
 }
 
+type ShelfKey = 'read' | 'reading' | 'pending' | 'abandoned';
+
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 interface CatalogTabProps {
   refreshKey?: number;
   onSelectBook: (book: BookDto) => void;
@@ -76,14 +86,18 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<BookDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const [myLibrary, setMyLibrary] = useState<BookDto[]>([]);
   const [loadingLibrary, setLoadingLibrary] = useState(true);
-  const [expandedShelf, setExpandedShelf] = useState<
-    'read' | 'reading' | 'pending' | 'abandoned' | null
-  >(null);
+  const [expandedShelf, setExpandedShelf] = useState<ShelfKey | null>(null);
+  const [shelfQueries, setShelfQueries] = useState<Record<ShelfKey, string>>({
+    read: '',
+    reading: '',
+    pending: '',
+    abandoned: '',
+  });
 
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [pendingReadCard, setPendingReadCard] = useState<{
@@ -98,11 +112,17 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
 
   useEffect(() => {
     const trimmed = query.trim();
+    if (trimmed.length === 0) {
+      setResults([]);
+      setLoading(false);
+      setSearchError(null);
+      return;
+    }
+
     let active = true;
     setLoading(true);
     setSearchError(null);
 
-    const delayMs = trimmed.length === 0 ? 0 : 300;
     const timer = setTimeout(async () => {
       try {
         const found = await searchCatalogBooks(trimmed);
@@ -123,7 +143,7 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           setLoading(false);
         }
       }
-    }, delayMs);
+    }, 300);
 
     return () => {
       active = false;
@@ -517,52 +537,53 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
         </div>
       )}
 
-      {!loading && !searchError && results.length > 0 && (
-        <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-brand-neutral-100">
-          {trimmedQuery
-            ? `Resultados (${results.length})`
-            : `Recientes en el catálogo (${results.length})`}
-        </p>
-      )}
+      {trimmedQuery.length > 0 && (
+        <>
+          {!loading && !searchError && results.length > 0 && (
+            <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-brand-neutral-100">
+              Resultados ({results.length})
+            </p>
+          )}
 
-      {loading && (
-        <div className="rounded-[8px] bg-brand-gray-10 p-6 text-center text-xs text-brand-muted-text shadow-brand-2">
-          {trimmedQuery
-            ? 'Buscando en catálogo comunitario...'
-            : 'Cargando catálogo comunitario...'}
-        </div>
-      )}
+          {loading && (
+            <div className="rounded-[8px] bg-brand-gray-10 p-6 text-center text-xs text-brand-muted-text shadow-brand-2">
+              Buscando en catálogo comunitario...
+            </div>
+          )}
 
-      {!loading && searchError && (
-        <div className="rounded-[8px] border border-brand-danger-border bg-brand-danger-bg p-4 text-center text-xs text-brand-danger-pressed">
-          {searchError}
-        </div>
-      )}
+          {!loading && searchError && (
+            <div className="rounded-[8px] border border-brand-danger-border bg-brand-danger-bg p-4 text-center text-xs text-brand-danger-pressed">
+              {searchError}
+            </div>
+          )}
 
-      {!loading && !searchError && results.length === 0 && (
-        <div className="rounded-[8px] border border-dashed border-brand-warning-hover bg-brand-gray-10 p-5 text-center shadow-brand-2">
-          <p className="text-xs text-brand-muted-text">
-            {trimmedQuery
-              ? `No encontramos "${trimmedQuery}" en el catálogo comunitario.`
-              : 'Aún no hay libros en el catálogo comunitario.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => onCreateNewBook(trimmedQuery)}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-[5px] bg-brand-neutral-100 px-4 py-2 text-xs font-bold text-brand-gray-10 hover:bg-brand-success-main"
-          >
-            <PlusCircle className="h-4 w-4" />
-            Dar de alta este libro manualmente
-          </button>
-        </div>
-      )}
+          {!loading && !searchError && results.length === 0 && (
+            <div className="rounded-[8px] border border-dashed border-brand-warning-hover bg-brand-gray-10 p-5 text-center shadow-brand-2">
+              <p className="text-xs text-brand-muted-text">
+                No encontramos &quot;{trimmedQuery}&quot; en el catálogo
+                comunitario.
+              </p>
+              <button
+                type="button"
+                onClick={() => onCreateNewBook(trimmedQuery)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-[5px] bg-brand-neutral-100 px-4 py-2 text-xs font-bold text-brand-gray-10 hover:bg-brand-success-main"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Dar de alta este libro manualmente
+              </button>
+            </div>
+          )}
 
-      <div className="flex flex-col gap-2.5">
-        {results.map((book) => renderBookCard(book, 'catalog'))}
-      </div>
+          {results.length > 0 && (
+            <div className="flex flex-col gap-2.5">
+              {results.map((book) => renderBookCard(book, 'catalog'))}
+            </div>
+          )}
+        </>
+      )}
 
       {/* Estanterías por estado: cards rectangulares blancas desplegables */}
-      <div className="mt-2 flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5">
         {(
           [
             {
@@ -604,6 +625,19 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           ]
         ).map((shelf) => {
           const isOpen = expandedShelf === shelf.key;
+          const shelfQuery = shelfQueries[shelf.key];
+          const normalizedShelfQuery = normalizeSearchText(shelfQuery.trim());
+          const filteredBooks = normalizedShelfQuery
+            ? shelf.books.filter(
+                (book) =>
+                  normalizeSearchText(book.title).includes(
+                    normalizedShelfQuery
+                  ) ||
+                  normalizeSearchText(book.author).includes(
+                    normalizedShelfQuery
+                  )
+              )
+            : shelf.books;
           const countLabel = loadingLibrary
             ? 'Cargando...'
             : `${shelf.books.length} ${
@@ -661,9 +695,50 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
                       {shelf.emptyText}
                     </p>
                   ) : (
-                    <div className="flex flex-col gap-2">
-                      {shelf.books.map((book) =>
-                        renderBookCard(book, shelf.key)
+                    <div className="flex flex-col gap-2.5">
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-muted-text" />
+                        <input
+                          type="text"
+                          value={shelfQuery}
+                          onChange={(e) =>
+                            setShelfQueries((prev) => ({
+                              ...prev,
+                              [shelf.key]: e.target.value,
+                            }))
+                          }
+                          aria-label={`Buscar en ${shelf.title} por título o autor`}
+                          placeholder="Filtrar por título o autor..."
+                          className="w-full rounded-lg border border-brand-neutral-80/80 bg-brand-gray-10 py-1.5 pl-8 pr-7 text-xs text-brand-gray-100 placeholder-brand-muted-text focus:border-brand-neutral-90 focus:outline-none"
+                        />
+                        {shelfQuery.length > 0 && (
+                          <button
+                            type="button"
+                            aria-label={`Limpiar búsqueda en ${shelf.title}`}
+                            onClick={() =>
+                              setShelfQueries((prev) => ({
+                                ...prev,
+                                [shelf.key]: '',
+                              }))
+                            }
+                            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-brand-muted-text transition hover:bg-brand-cream hover:text-brand-gray-100"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {filteredBooks.length === 0 ? (
+                        <p className="py-2 text-center text-xs text-brand-muted-text">
+                          No encontramos libros con «{shelfQuery.trim()}» en{' '}
+                          {shelf.title}.
+                        </p>
+                      ) : (
+                        <div className="flex flex-col gap-2">
+                          {filteredBooks.map((book) =>
+                            renderBookCard(book, shelf.key)
+                          )}
+                        </div>
                       )}
                     </div>
                   )}

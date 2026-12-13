@@ -187,6 +187,6 @@ export default defineConfig({
   * **Assets SVG pendientes:** Agregar las ilustraciones SVG ("muñequitos") correspondientes a cada uno de los 6 `archetype.code` (por ejemplo en `src/assets/archetypes/`) con un fallback por defecto para códigos nuevos.
   * **Definir dónde y cómo van a aparecer:**
     * Reemplazar el ícono genérico `Award` en la tarjeta coleccionable de `SlideArchetype.tsx` y en la tarjeta PNG exportada para Stories (definiendo tamaños, paleta y animaciones con Framer Motion).
-    * Aprovecharlos en `src/components/profile/ProfileTab.tsx`, donde actualmente hay un círculo blanco vacío en el avatar y todavía no se muestran ni el arquetipo lector ni las métricas del usuario.
+    * Aprovecharlos en `src/components/profile/ProfileTab.tsx` (que ya muestra la insignia del arquetipo y *Mi Biblioteca* filtrable por estado, pero todavía usa el ícono genérico `Award` en el avatar en lugar de la ilustración SVG del arquetipo).
 * **Vitrina de Avatares desbloqueables por retos (V1.2 Post-MVP):**
   * Sistema de avatares desbloqueables con barras de progreso por hitos/retos de lectura (planificado para V1.2 Post-MVP; todavía no implementado).

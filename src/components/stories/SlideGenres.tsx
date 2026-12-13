@@ -50,22 +50,22 @@ export const SlideGenres: React.FC<SlideGenresProps> = ({ data }) => {
   return (
     <div className="flex h-full flex-col justify-between gap-3 overflow-y-auto p-5">
       <div>
-        <span className="inline-block rounded-full bg-purple-500/20 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-purple-300">
+        <span className="inline-block rounded-full bg-brand-success-pressed px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-warning-main shadow-brand-2">
           Ritmo &amp; Obsesiones
         </span>
-        <h2 className="mt-1.5 text-xl font-extrabold text-white">
+        <h2 className="mt-1.5 font-serif text-xl font-bold text-brand-success-pressed">
           Tu ADN Literario
         </h2>
       </div>
 
       {/* Estacionalidad y Racha */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3">
+      <div className="rounded-2xl border border-brand-warning-hover/40 bg-brand-gray-10/90 p-3 shadow-brand-2">
         <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-            <Calendar className="h-3.5 w-3.5 text-purple-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-success-pressed">
+            <Calendar className="h-3.5 w-3.5 text-brand-warning-pressed" />
             <span>Mes pico: {localizeMonthName(seasonality.topMonth)}</span>
           </div>
-          <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+          <span className="rounded-full border border-brand-success-border bg-brand-success-bg px-2 py-0.5 text-[10px] font-bold text-brand-success-main">
             Racha: {seasonality.longestStreakMonths} meses
           </span>
         </div>
@@ -84,14 +84,14 @@ export const SlideGenres: React.FC<SlideGenresProps> = ({ data }) => {
                   <div
                     className={`w-full rounded-t-md transition-all ${
                       count > 0
-                        ? 'bg-gradient-to-t from-indigo-600 to-purple-400'
-                        : 'bg-slate-800'
+                        ? 'bg-gradient-to-t from-brand-success-main to-brand-neutral-90'
+                        : 'bg-brand-warning-focus'
                     }`}
                     style={{ height: `${heightPct}%` }}
                     title={`${monthLabel}: ${count} ${count === 1 ? 'libro' : 'libros'}`}
                   />
                 </div>
-                <span className="text-[9px] font-medium text-slate-400">
+                <span className="text-[9px] font-semibold text-brand-muted-text">
                   {MONTH_LABELS[idx]}
                 </span>
               </div>
@@ -102,24 +102,24 @@ export const SlideGenres: React.FC<SlideGenresProps> = ({ data }) => {
 
       {/* Top Géneros (hasta 5) */}
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          <Compass className="h-3.5 w-3.5 text-indigo-400" />
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-success-pressed">
+          <Compass className="h-3.5 w-3.5 text-brand-neutral-100" />
           <span>Top Géneros</span>
         </div>
         <div className="space-y-1.5">
           {preferences.topGenres.slice(0, 5).map((g, idx) => (
             <div key={idx} className="space-y-0.5">
               <div className="flex justify-between text-[11px]">
-                <span className="truncate pr-2 font-semibold text-slate-200">
+                <span className="truncate pr-2 font-semibold text-brand-success-pressed">
                   {g.genre}
                 </span>
-                <span className="shrink-0 text-slate-400">
+                <span className="shrink-0 font-medium text-brand-muted-text">
                   {g.count} {g.count === 1 ? 'libro' : 'libros'} ({g.percentage}%)
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-brand-gray-10/80 ring-1 ring-brand-warning-hover/25">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-pink-500"
+                  className="h-full rounded-full bg-gradient-to-r from-brand-neutral-100 to-brand-warning-pressed"
                   style={{ width: `${Math.min(100, g.percentage)}%` }}
                 />
               </div>
@@ -130,20 +130,20 @@ export const SlideGenres: React.FC<SlideGenresProps> = ({ data }) => {
 
       {/* Top Autores (hasta 5) */}
       <div className="space-y-1.5">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          <Feather className="h-3.5 w-3.5 text-pink-400" />
+        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-success-pressed">
+          <Feather className="h-3.5 w-3.5 text-brand-warning-pressed" />
           <span>Autores Más Leídos</span>
         </div>
         <div className="space-y-1">
           {preferences.topAuthors.slice(0, 5).map((a, idx) => (
             <div
               key={idx}
-              className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-slate-900/60 px-2.5 py-1 text-[11px]"
+              className="flex items-center justify-between rounded-lg border border-brand-warning-hover/35 bg-brand-gray-10/90 px-2.5 py-1 text-[11px] shadow-brand-2"
             >
-              <span className="truncate pr-2 font-semibold text-white">
+              <span className="truncate pr-2 font-semibold text-brand-success-pressed">
                 #{idx + 1} {a.author}
               </span>
-              <span className="shrink-0 text-slate-400">
+              <span className="shrink-0 text-brand-muted-text">
                 {a.booksRead} {a.booksRead === 1 ? 'libro' : 'libros'} · {a.totalPages} págs.
               </span>
             </div>

@@ -12,7 +12,7 @@ export async function captureAndShareCard(
   const dataUrl = await toPng(element, {
     cacheBust: true,
     pixelRatio: 2,
-    backgroundColor: '#020617',
+    backgroundColor: '#eae2d5',
   });
 
   const res = await fetch(dataUrl);

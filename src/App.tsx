@@ -74,7 +74,7 @@ export const App: React.FC = () => {
 
   if (sharedTokenFromUrl) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-brand-neutral-90 p-4 text-brand-gray-10">
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-brand-warning-focus p-4 text-brand-success-pressed">
         <StoryDeck year={currentYear} shareToken={sharedTokenFromUrl} />
       </main>
     );

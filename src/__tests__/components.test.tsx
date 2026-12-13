@@ -391,6 +391,14 @@ describe('Componentes Frontend — Testing Library', () => {
       />
     );
 
+    // Sin búsqueda no debe mostrarse "Recientes en el catálogo"
+    expect(screen.queryByText(/Recientes en el catálogo/i)).not.toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByPlaceholderText(/Buscar por título, autor o ISBN/i),
+      { target: { value: 'Nuestra parte' } }
+    );
+
     const statusTrigger = await screen.findByRole('button', {
       name: /Estado de lectura de Nuestra parte de noche/i,
     });
@@ -543,6 +551,11 @@ describe('Componentes Frontend — Testing Library', () => {
       />
     );
 
+    fireEvent.change(
+      screen.getByPlaceholderText(/Buscar por título, autor o ISBN/i),
+      { target: { value: 'Nuestra parte' } }
+    );
+
     fireEvent.click(
       await screen.findByRole('button', {
         name: /Estado de lectura de Nuestra parte de noche/i,
@@ -611,6 +624,11 @@ describe('Componentes Frontend — Testing Library', () => {
     await waitFor(() => {
       expect(pendingRegion).toHaveTextContent('0 libros');
     });
+
+    fireEvent.change(
+      screen.getByPlaceholderText(/Buscar por título, autor o ISBN/i),
+      { target: { value: 'peligros' } }
+    );
 
     fireEvent.click(
       await screen.findByRole('button', {
@@ -786,5 +804,84 @@ describe('Componentes Frontend — Testing Library', () => {
         body: expect.stringContaining('"status":"TO_READ"'),
       })
     );
+  });
+
+  it('CatalogTab filtra en vivo por título o autor dentro de cada card desplegable de estado', async () => {
+    const libraryBooks: BookDto[] = [
+      {
+        id: 'read-1',
+        isbn13: '9789878433127',
+        title: 'Nuestra parte de noche',
+        author: 'Mariana Enríquez',
+        genres: ['Terror'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'READ',
+      },
+      {
+        id: 'read-2',
+        isbn13: '9780441172719',
+        title: 'Dune',
+        author: 'Frank Herbert',
+        genres: ['Ciencia Ficción'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'READ',
+      },
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (String(input).includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse(libraryBooks);
+      }
+      return mockJsonResponse([]);
+    });
+
+    render(
+      <CatalogTab
+        onSelectBook={vi.fn()}
+        onCreateNewBook={vi.fn()}
+        onStatusChanged={vi.fn()}
+      />
+    );
+
+    const readRegion = screen.getByRole('region', { name: /^Leídos$/i });
+    await waitFor(() => {
+      expect(readRegion).toHaveTextContent('2 libros');
+    });
+
+    // Abrir la card desplegable "Leídos"
+    fireEvent.click(screen.getByRole('button', { name: /Leídos/i }));
+
+    expect(screen.getByText('Nuestra parte de noche')).toBeInTheDocument();
+    expect(screen.getByText('Dune')).toBeInTheDocument();
+
+    const shelfSearch = screen.getByLabelText(
+      /Buscar en Leídos por título o autor/i
+    );
+
+    // Filtrar por autor (insensible a tildes y mayúsculas)
+    fireEvent.change(shelfSearch, { target: { value: 'enriquez' } });
+    expect(screen.getByText('Nuestra parte de noche')).toBeInTheDocument();
+    expect(screen.queryByText('Dune')).not.toBeInTheDocument();
+
+    // Filtrar por título
+    fireEvent.change(shelfSearch, { target: { value: 'dun' } });
+    expect(screen.getByText('Dune')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Nuestra parte de noche')
+    ).not.toBeInTheDocument();
+
+    // Sin coincidencias muestra mensaje claro y botón limpiar restaura todos
+    fireEvent.change(shelfSearch, { target: { value: 'borges' } });
+    expect(
+      screen.getByText(/No encontramos libros con «borges» en Leídos/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Limpiar búsqueda en Leídos/i })
+    );
+    expect(screen.getByText('Nuestra parte de noche')).toBeInTheDocument();
+    expect(screen.getByText('Dune')).toBeInTheDocument();
   });
 });

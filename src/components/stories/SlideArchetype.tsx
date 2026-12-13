@@ -63,47 +63,53 @@ export const SlideArchetype: React.FC<SlideArchetypeProps> = ({
   };
 
   return (
-    <div className="flex h-full flex-col justify-between p-6">
+    <div className="no-scrollbar flex h-full flex-col justify-between gap-3 overflow-y-auto px-5 py-5">
       <div className="text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-warning-main px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-success-pressed shadow-brand-2">
           <Award className="h-3.5 w-3.5" />
           Arquetipo Lector {year}
         </span>
       </div>
 
       {/* Tarjeta Coleccionable del Arquetipo */}
-      <div className="my-auto rounded-3xl border border-indigo-500/40 bg-gradient-to-b from-indigo-950/80 via-slate-900 to-slate-950 p-6 text-center shadow-2xl">
-        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/40">
+      <div className="my-auto rounded-3xl border-2 border-brand-warning-main bg-gradient-to-b from-brand-warning-bg via-brand-cream to-brand-warning-main/60 p-6 text-center shadow-brand-8">
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-warning-main/80 text-brand-success-pressed ring-1 ring-brand-warning-pressed/40">
           <Award className="h-9 w-9" />
         </div>
-        <div className="font-mono text-[11px] uppercase tracking-widest text-indigo-400">
+        <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-warning-pressed">
           {archetype.code}
         </div>
-        <h3 className="mt-1 text-2xl font-black text-white">
+        <h3 className="mt-1 font-serif text-2xl font-bold text-brand-success-pressed">
           {archetype.title}
         </h3>
-        <p className="mt-2 text-xs leading-relaxed text-slate-300">
+        <p className="mt-2 text-xs leading-relaxed text-brand-success-main">
           {archetype.description}
         </p>
 
-        <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-800 pt-4 text-center">
-          <div>
-            <div className="text-lg font-extrabold text-white">
+        <div className="mt-5 grid grid-cols-3 items-center justify-items-center gap-2 rounded-2xl bg-brand-success-pressed px-3 py-3 text-center text-brand-gray-10 shadow-brand-2">
+          <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
+            <div className="text-lg font-extrabold leading-tight text-brand-gray-10">
               {summary.totalBooks}
             </div>
-            <div className="text-[10px] uppercase text-slate-400">Libros</div>
+            <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-gray-10">
+              Libros
+            </div>
           </div>
-          <div>
-            <div className="text-lg font-extrabold text-white">
+          <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
+            <div className="text-lg font-extrabold leading-tight text-brand-gray-10">
               {summary.totalPages.toLocaleString()}
             </div>
-            <div className="text-[10px] uppercase text-slate-400">Páginas</div>
+            <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-gray-10">
+              Páginas
+            </div>
           </div>
-          <div>
-            <div className="truncate text-xs font-bold text-indigo-300">
+          <div className="flex w-full min-w-0 flex-col items-center justify-center text-center">
+            <div className="max-w-full truncate text-sm font-extrabold leading-tight text-brand-gray-10">
               {preferences.topGenres[0]?.genre || 'Ficción'}
             </div>
-            <div className="text-[10px] uppercase text-slate-400">Top Género</div>
+            <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-gray-10">
+              Top Género
+            </div>
           </div>
         </div>
       </div>
@@ -111,14 +117,16 @@ export const SlideArchetype: React.FC<SlideArchetypeProps> = ({
       {/* Acciones de Compartición */}
       <div className="space-y-2">
         {actionError && (
-          <p className="text-center text-[11px] text-rose-300">{actionError}</p>
+          <p className="rounded-lg bg-brand-danger-bg px-2.5 py-1 text-center text-[11px] font-medium text-brand-danger-pressed">
+            {actionError}
+          </p>
         )}
 
         <button
           type="button"
           onClick={handleShareStoryImage}
           disabled={sharing}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 py-3 text-sm font-bold text-white shadow-lg transition hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-warning-main py-3 text-sm font-bold text-brand-success-pressed shadow-brand-4 transition hover:bg-brand-warning-bg disabled:opacity-50"
         >
           <Share2 className="h-4 w-4" />
           {sharing ? 'Generando tarjeta PNG...' : 'Compartir Tarjeta para Stories'}
@@ -127,18 +135,18 @@ export const SlideArchetype: React.FC<SlideArchetypeProps> = ({
         <button
           type="button"
           onClick={handleCopyPublicLink}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/90 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-brand-warning-border/60 bg-brand-success-pressed/65 py-2.5 text-xs font-semibold text-brand-warning-bg transition hover:bg-brand-success-pressed"
         >
           {copied ? (
             <>
-              <Check className="h-4 w-4 text-emerald-400" />
-              <span className="text-emerald-300">
+              <Check className="h-4 w-4 text-brand-success-focus" />
+              <span className="text-brand-success-focus">
                 ¡Enlace público copiado al portapapeles!
               </span>
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4 text-slate-400" />
+              <Copy className="h-4 w-4 text-brand-warning-main" />
               <span>Copiar enlace público (/share/{data.shareToken})</span>
             </>
           )}
@@ -148,9 +156,9 @@ export const SlideArchetype: React.FC<SlideArchetypeProps> = ({
           <a
             href="/"
             onClick={(e) => e.stopPropagation()}
-            className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-indigo-500/40 bg-indigo-950/50 py-2.5 text-xs font-bold text-indigo-300 transition hover:bg-indigo-950/80"
+            className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-brand-warning-main/70 bg-brand-warning-bg/95 py-2.5 text-xs font-bold text-brand-success-pressed transition hover:bg-brand-gray-10"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 text-brand-warning-pressed" />
             Crea tu propio Reading Wrapped
           </a>
         )}

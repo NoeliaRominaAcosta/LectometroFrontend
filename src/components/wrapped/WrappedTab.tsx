@@ -109,7 +109,7 @@ export const WrappedTab: React.FC<WrappedTabProps> = ({
           </div>
         </div>
       ) : (
-        <div className="rounded-[12px] bg-brand-neutral-90 p-3 text-brand-gray-10 shadow-brand-6">
+        <div className="rounded-[12px] bg-brand-cream p-3 shadow-brand-4">
           <StoryDeck
             year={selectedYear}
             refreshKey={wrappedRefreshKey}

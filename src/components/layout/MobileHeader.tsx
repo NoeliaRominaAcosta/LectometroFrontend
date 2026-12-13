@@ -6,12 +6,14 @@ interface MobileHeaderProps {
   title: string;
   onSearchClick: () => void;
   onNotificationsClick: () => void;
+  showSearchButton?: boolean;
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
   title,
   onSearchClick,
   onNotificationsClick,
+  showSearchButton = false,
 }) => {
   return (
     <header className="sticky top-0 z-30 flex h-[55px] w-full shrink-0 items-center justify-between bg-brand-neutral-90 px-[25px]">
@@ -20,20 +22,22 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
       </h1>
 
       <div className="flex items-center gap-[5px]">
-        <button
-          type="button"
-          onClick={onSearchClick}
-          aria-label="Buscar en el catálogo"
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-brand-gray-10/15 active:scale-95"
-        >
-          <img
-            src={searchLightIcon}
-            alt=""
-            width={28}
-            height={28}
-            className="h-[28px] w-[28px]"
-          />
-        </button>
+        {showSearchButton && (
+          <button
+            type="button"
+            onClick={onSearchClick}
+            aria-label="Buscar en el catálogo"
+            className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-brand-gray-10/15 active:scale-95"
+          >
+            <img
+              src={searchLightIcon}
+              alt=""
+              width={28}
+              height={28}
+              className="h-[28px] w-[28px]"
+            />
+          </button>
+        )}
 
         <button
           type="button"

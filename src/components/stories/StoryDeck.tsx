@@ -318,9 +318,9 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
 
   if (state.phase === 'LOADING_DATA') {
     return (
-      <div className="flex h-[640px] w-full max-w-sm flex-col items-center justify-center rounded-3xl border border-slate-800 bg-slate-900 p-8 text-center">
-        <Loader2 className="mb-3 h-8 w-8 animate-spin text-indigo-400" />
-        <p className="text-sm font-medium text-slate-300">
+      <div className="mx-auto flex h-[640px] w-full max-w-sm flex-col items-center justify-center rounded-3xl border border-brand-neutral-80 bg-brand-cream p-8 text-center shadow-brand-4">
+        <Loader2 className="mb-3 h-8 w-8 animate-spin text-brand-success-main" />
+        <p className="text-sm font-semibold text-brand-success-pressed">
           Cargando tu Reading Wrapped...
         </p>
       </div>
@@ -329,13 +329,15 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
 
   if (state.phase === 'ERROR') {
     return (
-      <div className="flex h-[420px] w-full max-w-sm flex-col items-center justify-center rounded-3xl border border-rose-500/30 bg-slate-900 p-8 text-center">
-        <p className="mb-4 text-sm text-rose-300">{state.message}</p>
+      <div className="mx-auto flex h-[420px] w-full max-w-sm flex-col items-center justify-center rounded-3xl border border-brand-danger-border bg-brand-danger-bg p-8 text-center shadow-brand-4">
+        <p className="mb-4 text-sm font-medium text-brand-danger-pressed">
+          {state.message}
+        </p>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200"
+            className="rounded-xl bg-brand-success-pressed px-4 py-2 text-xs font-semibold text-brand-cream transition hover:bg-brand-success-main"
           >
             Volver
           </button>
@@ -345,6 +347,13 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
   }
 
   const { data, slideIndex } = state;
+  const isLightSlide = slideIndex === 1;
+  const slideBgClass =
+    slideIndex === 0
+      ? 'border-brand-neutral-80/70 bg-gradient-to-br from-brand-neutral-90 via-brand-neutral-100 to-brand-success-main'
+      : slideIndex === 1
+      ? 'border-brand-warning-hover/50 bg-gradient-to-br from-brand-warning-bg via-brand-cream to-brand-warning-main'
+      : 'border-brand-warning-main/60 bg-gradient-to-br from-brand-success-main via-brand-neutral-100 to-brand-success-pressed';
 
   return (
     <div className="relative mx-auto w-full max-w-sm select-none">
@@ -354,7 +363,7 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancelOrLeave}
         onPointerLeave={handlePointerCancelOrLeave}
-        className="relative flex h-[640px] w-full touch-pan-y flex-col overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 shadow-2xl"
+        className={`relative flex h-[640px] w-full touch-pan-y flex-col overflow-hidden rounded-3xl border shadow-brand-8 transition-colors duration-300 ${slideBgClass}`}
       >
         {/* Barras superiores tipo Stories con progreso animado */}
         <div className="z-20 flex gap-1.5 px-4 pt-4">
@@ -370,10 +379,18 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
             return (
               <div
                 key={idx}
-                className="h-1 flex-1 overflow-hidden rounded-full bg-slate-800"
+                className={`h-1.5 flex-1 overflow-hidden rounded-full ${
+                  isLightSlide
+                    ? 'bg-brand-warning-hover/30'
+                    : 'bg-brand-success-pressed/40'
+                }`}
               >
                 <div
-                  className="h-full rounded-full bg-indigo-400"
+                  className={`h-full rounded-full ${
+                    isLightSlide
+                      ? 'bg-brand-success-main'
+                      : 'bg-brand-warning-main'
+                  }`}
                   style={{ width: `${widthPct}%` }}
                 />
               </div>
@@ -383,8 +400,20 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
 
         {/* Indicador de pausa al mantener presionado */}
         {state.phase === 'PAUSED_BY_HOLD' && (
-          <div className="pointer-events-none absolute left-4 top-8 z-30 inline-flex items-center gap-1 rounded-full bg-slate-900/80 px-2.5 py-1 text-[10px] font-semibold text-slate-300">
-            <Pause className="h-3 w-3 text-indigo-400" />
+          <div
+            className={`pointer-events-none absolute left-4 top-8 z-30 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold shadow-brand-2 ${
+              isLightSlide
+                ? 'bg-brand-gray-10/90 text-brand-success-pressed'
+                : 'bg-brand-success-pressed/75 text-brand-warning-bg'
+            }`}
+          >
+            <Pause
+              className={`h-3 w-3 ${
+                isLightSlide
+                  ? 'text-brand-warning-pressed'
+                  : 'text-brand-warning-main'
+              }`}
+            />
             Pausado
           </div>
         )}
@@ -394,14 +423,19 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-8 z-30 rounded-full bg-slate-900/80 p-1.5 text-slate-400 hover:text-white"
+            aria-label="Cerrar Wrapped"
+            className={`absolute right-4 top-8 z-30 rounded-full p-1.5 transition ${
+              isLightSlide
+                ? 'bg-brand-gray-10/80 text-brand-success-pressed hover:bg-brand-gray-10'
+                : 'bg-brand-success-pressed/55 text-brand-warning-bg hover:bg-brand-success-pressed hover:text-brand-gray-10'
+            }`}
           >
             <X className="h-4 w-4" />
           </button>
         )}
 
         {/* Contenido animado con Framer Motion (Tap + Swipe horizontal) */}
-        <div className="relative flex-1 overflow-hidden">
+        <div className="relative min-h-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div
               key={slideIndex}
@@ -432,24 +466,50 @@ export const StoryDeck: React.FC<StoryDeckProps> = ({
         </div>
 
         {/* Controles inferiores de navegación */}
-        <div className="z-20 flex items-center justify-between border-t border-slate-800/80 bg-slate-950/60 px-4 py-2.5">
+        <div
+          className={`z-20 flex items-center justify-between border-t px-4 py-2.5 transition-colors duration-300 ${
+            isLightSlide
+              ? 'border-brand-warning-hover/35 bg-brand-warning-bg/85'
+              : 'border-brand-neutral-80/30 bg-brand-success-pressed/45'
+          }`}
+        >
           <button
             type="button"
             disabled={slideIndex === 0}
             onClick={() => dispatch({ type: 'PREV_SLIDE' })}
-            className="flex items-center gap-1 text-xs font-semibold text-slate-300 disabled:opacity-30"
+            className={`flex items-center gap-1 text-xs font-semibold disabled:opacity-30 ${
+              isLightSlide
+                ? 'text-brand-success-main'
+                : slideIndex === 0
+                ? 'text-brand-gray-10'
+                : 'text-brand-warning-bg'
+            }`}
           >
             <ChevronLeft className="h-4 w-4" />
             Anterior
           </button>
-          <span className="text-[11px] font-medium text-slate-500">
+          <span
+            className={`text-[11px] font-semibold ${
+              isLightSlide
+                ? 'text-brand-muted-text'
+                : slideIndex === 0
+                ? 'text-brand-gray-10'
+                : 'text-brand-neutral-80'
+            }`}
+          >
             {slideIndex + 1} / {TOTAL_SLIDES}
           </span>
           <button
             type="button"
             disabled={slideIndex === TOTAL_SLIDES - 1}
             onClick={() => dispatch({ type: 'NEXT_SLIDE' })}
-            className="flex items-center gap-1 text-xs font-semibold text-indigo-400 disabled:opacity-30"
+            className={`flex items-center gap-1 text-xs font-bold disabled:opacity-30 ${
+              isLightSlide
+                ? 'text-brand-warning-pressed'
+                : slideIndex === 0
+                ? 'text-brand-gray-10'
+                : 'text-brand-warning-main'
+            }`}
           >
             Siguiente
             <ChevronRight className="h-4 w-4" />
