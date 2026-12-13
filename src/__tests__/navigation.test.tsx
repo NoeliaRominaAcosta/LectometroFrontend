@@ -85,4 +85,45 @@ describe('Navegación Mobile Shell y Tabs Principales', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(onSelectTab).not.toHaveBeenCalled();
   });
+
+  it('al tocar Like en una card del Home, el texto desaparece y muestra un corazón', () => {
+    render(<App />);
+
+    const likeButtons = screen.getAllByRole('button', { name: 'Like' });
+    expect(likeButtons).toHaveLength(3);
+
+    const firstLikeBtn = likeButtons[0];
+    expect(firstLikeBtn).toHaveTextContent('Like');
+
+    fireEvent.click(firstLikeBtn);
+
+    expect(firstLikeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(firstLikeBtn).toHaveAttribute('aria-label', 'Quitar like');
+    expect(firstLikeBtn).not.toHaveTextContent('Like');
+    expect(firstLikeBtn.querySelector('svg')).not.toBeNull();
+
+    fireEvent.click(firstLikeBtn);
+    expect(firstLikeBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(firstLikeBtn).toHaveTextContent('Like');
+  });
+
+  it('cambia el fondo de la card del importador en Wrapped según la pestaña elegida (Auto, Goodreads, StoryGraph)', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Reading Wrapped e importar CSV/i })
+    );
+
+    const card = screen.getByTestId('wrapped-import-card');
+    expect(card).toHaveClass('bg-brand-neutral-90');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Goodreads' }));
+    expect(card).toHaveClass('bg-brand-success-pressed');
+
+    fireEvent.click(screen.getByRole('button', { name: 'StoryGraph' }));
+    expect(card).toHaveClass('bg-brand-warning-main');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Auto-detectar' }));
+    expect(card).toHaveClass('bg-brand-neutral-90');
+  });
 });

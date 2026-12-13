@@ -102,7 +102,16 @@ export const App: React.FC = () => {
         )}
 
         <main className="flex-1 overflow-y-auto">
-          {activeTab === 'HOME' && <HomeFeed />}
+          {activeTab === 'HOME' && (
+            <HomeFeed
+              refreshKey={catalogRefreshKey}
+              onLibraryChanged={(message) => {
+                setCatalogRefreshKey((prev) => prev + 1);
+                setWrappedRefreshKey((prev) => prev + 1);
+                setNotificationToast(message);
+              }}
+            />
+          )}
 
           {activeTab === 'WRAPPED' && (
             <WrappedTab
@@ -136,11 +145,21 @@ export const App: React.FC = () => {
             <ProfileTab
               guestId={guestId}
               selectedYear={currentYear}
+              refreshKey={catalogRefreshKey}
               onGoToWrapped={() => {
                 setActiveTab('WRAPPED');
                 setWrappedMode('IMPORT');
               }}
               onGoToCatalog={() => setActiveTab('CATALOG')}
+              onSelectBook={(book) => {
+                setSelectedCatalogBook(book);
+                setManualTitleSeed(null);
+              }}
+              onStatusChanged={(_book, message) => {
+                setCatalogRefreshKey((prev) => prev + 1);
+                setWrappedRefreshKey((prev) => prev + 1);
+                setNotificationToast(message);
+              }}
             />
           )}
         </main>

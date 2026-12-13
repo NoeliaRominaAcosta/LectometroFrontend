@@ -13,6 +13,8 @@ import { BookDetailModal } from '../components/catalog/BookDetailModal';
 import { BookSearchModal } from '../components/catalog/BookSearchModal';
 import { CatalogTab } from '../components/catalog/CatalogTab';
 import { ManualBookForm } from '../components/catalog/ManualBookForm';
+import { HomeFeed } from '../components/home/HomeFeed';
+import { ProfileTab } from '../components/profile/ProfileTab';
 import { CsvDropzone } from '../components/uploader/CsvDropzone';
 import { ProgressBar } from '../components/uploader/ProgressBar';
 import { BookDto, WrappedPayload } from '../api/wrappedClient';
@@ -367,12 +369,16 @@ describe('Componentes Frontend — Testing Library', () => {
       userReadingStatus: 'READ',
     };
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(mockJsonResponse([sampleBook]))
-      .mockResolvedValueOnce(
-        mockJsonResponse({ ...sampleBook, userReadingStatus: 'READING' })
-      );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse([]);
+      }
+      if (init?.method === 'PATCH') {
+        return mockJsonResponse({ ...sampleBook, userReadingStatus: 'READING' });
+      }
+      return mockJsonResponse([sampleBook]);
+    });
 
     const onSelectBook = vi.fn();
     const onStatusChanged = vi.fn();
@@ -511,16 +517,20 @@ describe('Componentes Frontend — Testing Library', () => {
       userReadingStatus: null,
     };
 
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(mockJsonResponse([sampleBook]))
-      .mockResolvedValueOnce(
-        mockJsonResponse({
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse([]);
+      }
+      if (init?.method === 'PATCH') {
+        return mockJsonResponse({
           ...sampleBook,
           userReadingStatus: 'READ',
           userRating: 4,
-        })
-      );
+        });
+      }
+      return mockJsonResponse([sampleBook]);
+    });
 
     const onSelectBook = vi.fn();
     const onStatusChanged = vi.fn();
@@ -560,6 +570,221 @@ describe('Componentes Frontend — Testing Library', () => {
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/v1/catalog/books/book-read-card-1/status',
       expect.objectContaining({ method: 'PATCH' })
+    );
+  });
+
+  it('CatalogTab agrega el libro a "Pendientes por leer" al marcarlo como "Por leer"', async () => {
+    const sampleBook: BookDto = {
+      id: 'book-pending-1',
+      isbn13: 'SYNTH-999111',
+      title: 'Los peligros de fumar en la cama',
+      author: 'Mariana Enriquez',
+      genres: ['Terror'],
+      pageCount: 200,
+      needsEnrichment: false,
+      source: 'COMMUNITY',
+      userReadingStatus: null,
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse([]);
+      }
+      if (init?.method === 'PATCH') {
+        return mockJsonResponse({ ...sampleBook, userReadingStatus: 'TO_READ' });
+      }
+      return mockJsonResponse([sampleBook]);
+    });
+
+    render(
+      <CatalogTab
+        onSelectBook={vi.fn()}
+        onCreateNewBook={vi.fn()}
+        onStatusChanged={vi.fn()}
+      />
+    );
+
+    const pendingRegion = screen.getByRole('region', {
+      name: /Pendientes por leer/i,
+    });
+    await waitFor(() => {
+      expect(pendingRegion).toHaveTextContent('0 libros');
+    });
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Estado de lectura de Los peligros de fumar en la cama/i,
+      })
+    );
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Por leer' }));
+
+    await waitFor(() => {
+      expect(pendingRegion).toHaveTextContent('1 libro');
+    });
+
+    // Al hacer click sobre la card blanca "Pendientes por leer", se despliega el listado adentro
+    fireEvent.click(
+      screen.getByRole('button', { name: /Pendientes por leer/i })
+    );
+    expect(pendingRegion).toHaveTextContent('Los peligros de fumar en la cama');
+
+    // Verifica el orden de cards: Leídos -> Pendientes por leer -> Abandonados
+    const readRegion = screen.getByRole('region', { name: /^Leídos$/i });
+    const abandonedRegion = screen.getByRole('region', { name: /^Abandonados$/i });
+    expect(
+      Boolean(readRegion.compareDocumentPosition(pendingRegion) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true);
+    expect(
+      Boolean(pendingRegion.compareDocumentPosition(abandonedRegion) & Node.DOCUMENT_POSITION_FOLLOWING)
+    ).toBe(true);
+  });
+
+  it('ProfileTab muestra Mi Biblioteca filtrable por estado (Por leer, Leyendo, Leído, Abandonado) y el Arquetipo', async () => {
+    const myBooks: BookDto[] = [
+      {
+        id: 'lib-1',
+        isbn13: 'SYNTH-1',
+        title: 'Libro Por Leer',
+        author: 'Autor A',
+        genres: ['Ficción'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'TO_READ',
+      },
+      {
+        id: 'lib-2',
+        isbn13: 'SYNTH-2',
+        title: 'Libro Leyendo',
+        author: 'Autor B',
+        genres: ['Terror'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'READING',
+      },
+      {
+        id: 'lib-3',
+        isbn13: 'SYNTH-3',
+        title: 'Libro Leído',
+        author: 'Autor C',
+        genres: ['Sci-Fi'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'READ',
+        userRating: 5,
+      },
+      {
+        id: 'lib-4',
+        isbn13: 'SYNTH-4',
+        title: 'Libro Abandonado',
+        author: 'Autor D',
+        genres: ['Ensayo'],
+        needsEnrichment: false,
+        source: 'COMMUNITY',
+        userReadingStatus: 'ABANDONED',
+      },
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse(myBooks);
+      }
+      if (url.includes('/api/v1/wrapped/2026')) {
+        return mockJsonResponse({
+          userId: validSession.userId,
+          year: 2026,
+          shareToken: 'tok-1',
+          summary: {
+            totalBooks: 1,
+            totalPages: 300,
+            averagePagesPerDay: 1,
+            averageRatingGiven: 5,
+          },
+          seasonality: {
+            topMonth: 'DECEMBER',
+            booksPerMonth: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+            longestStreakMonths: 1,
+          },
+          preferences: { topGenres: [], topAuthors: [] },
+          archetype: {
+            code: 'ECLECTIC_EXPLORER',
+            title: 'Explorador Ecléctico',
+            description: 'Test',
+          },
+        });
+      }
+      return mockJsonResponse([]);
+    });
+
+    render(
+      <ProfileTab
+        guestId={validSession.userId}
+        selectedYear={2026}
+        onGoToWrapped={vi.fn()}
+        onGoToCatalog={vi.fn()}
+      />
+    );
+
+    expect(await screen.findByText('Explorador Ecléctico')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Todos (4)' })).toBeInTheDocument();
+    expect(screen.getByText('Libro Por Leer')).toBeInTheDocument();
+    expect(screen.getByText('Libro Abandonado')).toBeInTheDocument();
+
+    // Filtrar por "Leyendo"
+    fireEvent.click(screen.getByRole('tab', { name: 'Leyendo (1)' }));
+    expect(screen.getByText('Libro Leyendo')).toBeInTheDocument();
+    expect(screen.queryByText('Libro Por Leer')).not.toBeInTheDocument();
+    expect(screen.queryByText('Libro Leído')).not.toBeInTheDocument();
+
+    // Filtrar por "Abandonado"
+    fireEvent.click(screen.getByRole('tab', { name: 'Abandonado (1)' }));
+    expect(screen.getByText('Libro Abandonado')).toBeInTheDocument();
+    expect(screen.queryByText('Libro Leyendo')).not.toBeInTheDocument();
+  });
+
+  it('HomeFeed mantiene las cards del Home con botón "Por leer" conectado al backend para estado TO_READ', async () => {
+    const savedBook: BookDto = {
+      id: 'home-book-1',
+      isbn13: 'SYNTH-burninglove',
+      title: 'Burning Love',
+      author: 'Berta Martin Collado',
+      genres: ['Fiction'],
+      needsEnrichment: false,
+      source: 'COMMUNITY',
+      userReadingStatus: 'TO_READ',
+    };
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/api/v1/catalog/books/my-library')) {
+        return mockJsonResponse([]);
+      }
+      if (url.includes('/api/v1/catalog/books') && init?.method === 'POST') {
+        return mockJsonResponse(savedBook, 201);
+      }
+      return mockJsonResponse([]);
+    });
+    const onLibraryChanged = vi.fn();
+
+    render(<HomeFeed onLibraryChanged={onLibraryChanged} />);
+
+    expect(screen.getAllByText('Burning Love')).toHaveLength(3);
+    const toReadButtons = screen.getAllByRole('button', { name: /Por leer/i });
+    expect(toReadButtons).toHaveLength(2);
+    fireEvent.click(toReadButtons[0]);
+
+    await waitFor(() => {
+      expect(onLibraryChanged).toHaveBeenCalledWith(
+        '«Burning Love» agregado a Pendientes por leer.'
+      );
+    });
+    expect(fetchSpy).toHaveBeenCalledWith(
+      '/api/v1/catalog/books',
+      expect.objectContaining({
+        method: 'POST',
+        body: expect.stringContaining('"status":"TO_READ"'),
+      })
     );
   });
 });

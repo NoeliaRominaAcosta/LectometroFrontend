@@ -162,6 +162,7 @@ async function detectCsvFormatFromHeader(
 
 interface CsvDropzoneProps {
   onOpenWrapped: () => void;
+  onFormatChange?: (format: SourceFormat) => void;
 }
 
 function readActiveJobFromSession(): UploaderState {
@@ -189,13 +190,24 @@ function readActiveJobFromSession(): UploaderState {
   return { phase: 'IDLE', sourceFormat: 'AUTO' };
 }
 
-export const CsvDropzone: React.FC<CsvDropzoneProps> = ({ onOpenWrapped }) => {
+export const CsvDropzone: React.FC<CsvDropzoneProps> = ({
+  onOpenWrapped,
+  onFormatChange,
+}) => {
   const [state, dispatch] = useReducer(
     uploaderReducer,
     undefined,
     readActiveJobFromSession
   );
   const [isDragging, setIsDragging] = useState(false);
+
+  const activeFormat: SourceFormat =
+    'sourceFormat' in state ? state.sourceFormat : 'AUTO';
+  const isStoryGraphTheme = activeFormat === 'STORYGRAPH';
+
+  useEffect(() => {
+    onFormatChange?.(activeFormat);
+  }, [activeFormat, onFormatChange]);
 
   // Persistir el job activo en sessionStorage para retomar polling tras recargar la pestaña
   useEffect(() => {
@@ -371,7 +383,13 @@ export const CsvDropzone: React.FC<CsvDropzoneProps> = ({ onOpenWrapped }) => {
     <div className="mx-auto w-full max-w-md space-y-5">
       {/* Selector de formato origen */}
       {state.phase === 'IDLE' && (
-        <div className="flex rounded-xl bg-brand-success-main/35 p-1 ring-1 ring-brand-neutral-80/60">
+        <div
+          className={`flex rounded-xl p-1 ring-1 transition-colors duration-300 ${
+            isStoryGraphTheme
+              ? 'bg-brand-warning-bg/70 ring-brand-warning-hover/50'
+              : 'bg-brand-success-main/35 ring-brand-neutral-80/60'
+          }`}
+        >
           {(['AUTO', 'GOODREADS', 'STORYGRAPH'] as const).map((fmt) => (
             <button
               key={fmt}
@@ -379,7 +397,11 @@ export const CsvDropzone: React.FC<CsvDropzoneProps> = ({ onOpenWrapped }) => {
               onClick={() => dispatch({ type: 'SET_FORMAT', format: fmt })}
               className={`flex-1 rounded-lg py-2 text-xs font-semibold transition ${
                 state.sourceFormat === fmt
-                  ? 'bg-brand-warning-main text-brand-success-pressed shadow-brand-2'
+                  ? isStoryGraphTheme
+                    ? 'bg-brand-success-pressed text-brand-cream shadow-brand-2'
+                    : 'bg-brand-warning-main text-brand-success-pressed shadow-brand-2'
+                  : isStoryGraphTheme
+                  ? 'text-brand-success-main hover:text-brand-success-pressed'
                   : 'text-brand-warning-bg hover:text-brand-gray-10'
               }`}
             >
@@ -402,25 +424,41 @@ export const CsvDropzone: React.FC<CsvDropzoneProps> = ({ onOpenWrapped }) => {
           onDrop={handleDrop}
           className={`group flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center transition ${
             isDragging
-              ? 'scale-[1.01] border-brand-warning-main bg-brand-warning-main/25 shadow-brand-4'
+              ? isStoryGraphTheme
+                ? 'scale-[1.01] border-brand-success-pressed bg-brand-warning-bg/90 shadow-brand-4'
+                : 'scale-[1.01] border-brand-warning-bg bg-brand-warning-main/25 shadow-brand-4'
+              : isStoryGraphTheme
+              ? 'border-brand-warning-pressed/75 bg-brand-warning-bg/65 hover:border-brand-success-pressed hover:bg-brand-warning-bg/85'
               : 'border-brand-warning-main/80 bg-brand-success-main/25 hover:border-brand-warning-main hover:bg-brand-success-main/35'
           }`}
         >
           <div
             className={`mb-4 flex h-16 w-16 items-center justify-center rounded-2xl transition ${
-              isDragging
-                ? 'scale-110 bg-brand-warning-main text-brand-success-pressed'
-                : 'bg-brand-warning-main text-brand-success-pressed group-hover:scale-110'
-            }`}
+              isStoryGraphTheme
+                ? 'bg-brand-warning-pressed text-brand-gray-10'
+                : 'bg-brand-warning-main text-brand-success-pressed'
+            } ${isDragging ? 'scale-110' : 'group-hover:scale-110'}`}
           >
             <UploadCloud className="h-8 w-8" />
           </div>
-          <p className="text-base font-semibold text-brand-gray-10">
+          <p
+            className={`text-base font-semibold transition-colors duration-300 ${
+              isStoryGraphTheme
+                ? 'text-brand-success-pressed'
+                : 'text-brand-gray-10'
+            }`}
+          >
             {isDragging
               ? 'Suelta aquí tu archivo CSV'
               : 'Arrastra o sube tu historial de lectura (.csv)'}
           </p>
-          <p className="mt-1 text-xs text-brand-warning-bg">
+          <p
+            className={`mt-1 text-xs transition-colors duration-300 ${
+              isStoryGraphTheme
+                ? 'text-brand-success-main'
+                : 'text-brand-warning-bg'
+            }`}
+          >
             Subida directa a S3 con validación SHA-256 en el navegador (máx. 5 MB)
           </p>
           <input

@@ -450,6 +450,18 @@ export async function searchCatalogBooks(query: string): Promise<BookDto[]> {
   return (await res.json()) as BookDto[];
 }
 
+export async function fetchMyLibraryBooks(
+  status: ReadingStatus | 'ALL' = 'ALL'
+): Promise<BookDto[]> {
+  const res = await authenticatedFetch(
+    `/api/v1/catalog/books/my-library?status=${encodeURIComponent(status)}`
+  );
+  if (!res.ok) {
+    throw await parseApiError(res, 'Error consultando tu biblioteca');
+  }
+  return (await res.json()) as BookDto[];
+}
+
 export async function requestCoverUploadUrl(
   contentType: string,
   fileSizeBytes: number,

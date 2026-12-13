@@ -177,3 +177,16 @@ export default defineConfig({
   * Máquinas de estados (`uploaderReducer` y `deckReducer`).
   * Cliente HTTP (`wrappedClient.ts`): sesión firmada, renovación ante `401`, parseo RFC 7807 `ProblemDetail` y flujo `409 Conflict`.
   * Utilidades (`fileHash.ts` y `imageCompressor.ts`).
+
+---
+
+## 7. Pendientes / Backlog de Diseño y UI
+
+* **Ilustraciones SVG de los arquetipos lectores ("muñequitos"):**
+  * **Estado actual:** El backend (`AnalyticsService`) ya calcula los 6 arquetipos determinísticos (`TOME_DEVOURER`, `SPRINTER_READER`, `GENRE_SPECIALIST`, `AUTHOR_LOYALIST`, `HARSH_CRITIC`, `ECLECTIC_EXPLORER`), pero hoy solo se muestran en la Slide 3 del Wrapped (`src/components/stories/SlideArchetype.tsx`) — únicamente si el usuario ya tiene libros en estado `READ` (*Leído*) y entra a ver su Wrapped.
+  * **Assets SVG pendientes:** Agregar las ilustraciones SVG ("muñequitos") correspondientes a cada uno de los 6 `archetype.code` (por ejemplo en `src/assets/archetypes/`) con un fallback por defecto para códigos nuevos.
+  * **Definir dónde y cómo van a aparecer:**
+    * Reemplazar el ícono genérico `Award` en la tarjeta coleccionable de `SlideArchetype.tsx` y en la tarjeta PNG exportada para Stories (definiendo tamaños, paleta y animaciones con Framer Motion).
+    * Aprovecharlos en `src/components/profile/ProfileTab.tsx`, donde actualmente hay un círculo blanco vacío en el avatar y todavía no se muestran ni el arquetipo lector ni las métricas del usuario.
+* **Vitrina de Avatares desbloqueables por retos (V1.2 Post-MVP):**
+  * Sistema de avatares desbloqueables con barras de progreso por hitos/retos de lectura (planificado para V1.2 Post-MVP; todavía no implementado).
