@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { App } from '../App';
+import { MobileFooter } from '../components/layout/MobileFooter';
 
 describe('Navegación Mobile Shell y Tabs Principales', () => {
   const validSession = {
@@ -75,5 +76,13 @@ describe('Navegación Mobile Shell y Tabs Principales', () => {
     expect(
       screen.getByPlaceholderText(/Buscar por título, autor o ISBN/i)
     ).toBeInTheDocument();
+  });
+
+  it('no dispara ninguna acción al presionar Home cuando ya estamos en Home', () => {
+    const onSelectTab = vi.fn();
+    render(<MobileFooter activeTab="HOME" onSelectTab={onSelectTab} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(onSelectTab).not.toHaveBeenCalled();
   });
 });

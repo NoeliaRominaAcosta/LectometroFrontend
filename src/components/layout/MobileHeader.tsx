@@ -14,8 +14,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onNotificationsClick,
 }) => {
   return (
-    <header className="sticky top-0 z-30 flex h-[55px] w-full shrink-0 items-center justify-between bg-[#7fa181] px-[25px]">
-      <h1 className="font-sans text-[20px] font-bold leading-[22.5px] text-white">
+    <header className="sticky top-0 z-30 flex h-[55px] w-full shrink-0 items-center justify-between bg-brand-neutral-90 px-[25px]">
+      <h1 className="font-sans text-[20px] font-bold leading-[22.5px] text-brand-gray-10">
         {title}
       </h1>
 
@@ -24,7 +24,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           type="button"
           onClick={onSearchClick}
           aria-label="Buscar en el catálogo"
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-white/15 active:scale-95"
+          className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-brand-gray-10/15 active:scale-95"
         >
           <img
             src={searchLightIcon}
@@ -39,7 +39,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           type="button"
           onClick={onNotificationsClick}
           aria-label="Notificaciones"
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-white/15 active:scale-95"
+          className="flex h-[34px] w-[34px] items-center justify-center rounded-full transition hover:bg-brand-gray-10/15 active:scale-95"
         >
           <img
             src={ringLightIcon}

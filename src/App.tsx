@@ -22,7 +22,6 @@ const TAB_TITLES: Record<AppTab, string> = {
 
 export const App: React.FC = () => {
   const currentYear = useMemo(() => new Date().getFullYear(), []);
-  const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const [activeTab, setActiveTab] = useState<AppTab>('HOME');
   const [wrappedMode, setWrappedMode] = useState<'IMPORT' | 'DECK'>('IMPORT');
   const [manualTitleSeed, setManualTitleSeed] = useState<string | null>(null);
@@ -66,29 +65,26 @@ export const App: React.FC = () => {
     return () => clearTimeout(timer);
   }, [notificationToast]);
 
-  const yearOptions = useMemo(() => {
-    const baseYears = Array.from({ length: 6 }, (_, i) => currentYear - i);
-    if (!baseYears.includes(selectedYear)) {
-      return [...baseYears, selectedYear].sort((a, b) => b - a);
-    }
-    return baseYears;
-  }, [currentYear, selectedYear]);
+  const handleSelectTab = (tab: AppTab) => {
+    if (tab === activeTab) return;
+    setActiveTab(tab);
+  };
 
   if (sharedTokenFromUrl) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-slate-950 p-4 text-slate-100">
-        <StoryDeck year={selectedYear} shareToken={sharedTokenFromUrl} />
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-brand-neutral-90 p-4 text-brand-gray-10">
+        <StoryDeck year={currentYear} shareToken={sharedTokenFromUrl} />
       </main>
     );
   }
 
   return (
-    <div className="flex min-h-dvh w-full justify-center bg-[#2c332d]">
+    <div className="flex min-h-dvh w-full justify-center bg-brand-success-pressed">
       {/* Mobile App Shell vertical (404px-430px) */}
-      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col bg-[#eae2d5] shadow-[0_0_40px_rgba(0,0,0,0.45)]">
+      <div className="relative flex min-h-dvh w-full max-w-[430px] flex-col bg-brand-warning-focus shadow-[0_0_40px_rgba(0,0,0,0.45)]">
         <MobileHeader
           title={TAB_TITLES[activeTab]}
-          onSearchClick={() => setActiveTab('CATALOG')}
+          onSearchClick={() => handleSelectTab('CATALOG')}
           onNotificationsClick={() =>
             setNotificationToast('No tenés notificaciones nuevas todavía.')
           }
@@ -97,7 +93,7 @@ export const App: React.FC = () => {
         {notificationToast && (
           <div
             role="status"
-            className="mx-3 mt-2 rounded-[6px] bg-[#20332f] px-3 py-2 text-center text-xs text-[#f4f2e9] shadow"
+            className="mx-3 mt-2 rounded-[6px] bg-brand-success-pressed px-3 py-2 text-center text-xs text-brand-cream shadow-brand-4"
           >
             {notificationToast}
           </div>
@@ -108,9 +104,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'WRAPPED' && (
             <WrappedTab
-              selectedYear={selectedYear}
-              yearOptions={yearOptions}
-              onChangeYear={setSelectedYear}
+              selectedYear={currentYear}
               wrappedMode={wrappedMode}
               onChangeMode={setWrappedMode}
               wrappedRefreshKey={wrappedRefreshKey}
@@ -134,7 +128,7 @@ export const App: React.FC = () => {
           {activeTab === 'PROFILE' && (
             <ProfileTab
               guestId={guestId}
-              selectedYear={selectedYear}
+              selectedYear={currentYear}
               onGoToWrapped={() => {
                 setActiveTab('WRAPPED');
                 setWrappedMode('IMPORT');
@@ -144,25 +138,21 @@ export const App: React.FC = () => {
           )}
         </main>
 
-        <MobileFooter activeTab={activeTab} onSelectTab={setActiveTab} />
+        <MobileFooter activeTab={activeTab} onSelectTab={handleSelectTab} />
 
         {/* Modal de Alta Manual / Marcar como leído */}
         {(manualTitleSeed !== null || selectedCatalogBook !== null) && (
           <ManualBookForm
             initialTitle={manualTitleSeed ?? ''}
             initialBook={selectedCatalogBook}
-            defaultYear={selectedYear}
             onClose={() => {
               setManualTitleSeed(null);
               setSelectedCatalogBook(null);
             }}
-            onCreated={(_book, markedAsRead, readYear) => {
+            onCreated={(_book, markedAsRead) => {
               setManualTitleSeed(null);
               setSelectedCatalogBook(null);
               if (markedAsRead) {
-                if (readYear) {
-                  setSelectedYear(readYear);
-                }
                 setWrappedRefreshKey((prev) => prev + 1);
                 setActiveTab('WRAPPED');
                 setWrappedMode('DECK');

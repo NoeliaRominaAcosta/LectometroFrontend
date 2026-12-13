@@ -22,7 +22,7 @@ const ActiveBookmarkBackdrop: React.FC = () => (
   >
     <path
       d="M1 2C1 0.895431 1.89543 0 3 0H21C22.1046 0 23 0.895431 23 2V28.3255C23 29.9102 21.245 30.8654 19.9142 30.0051L13.0858 25.5908C12.425 25.1636 11.575 25.1636 10.9142 25.5908L4.0858 30.0051C2.75503 30.8654 1 29.9102 1 28.3255V2Z"
-      fill="#BBCCBC"
+      fill="var(--color-neutral-80)"
     />
   </svg>
 );
@@ -31,18 +31,30 @@ export const MobileFooter: React.FC<MobileFooterProps> = ({
   activeTab,
   onSelectTab,
 }) => {
+  const isHomeActive = activeTab === 'HOME';
+
+  const handleTabClick = (tab: AppTab) => {
+    if (tab === activeTab) return;
+    onSelectTab(tab);
+  };
+
   return (
     <nav
       aria-label="Navegación principal"
-      className="sticky bottom-0 z-30 flex h-[73px] w-full shrink-0 items-center justify-around border-t border-[#d8cfc0] bg-[#eae2d5] px-6 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]"
+      className="sticky bottom-0 z-30 flex h-[73px] w-full shrink-0 items-center justify-around border-t border-brand-neutral-80 bg-brand-warning-focus px-6 shadow-[0_-2px_8px_rgba(0,0,0,0.06)]"
     >
       <button
         type="button"
-        onClick={() => onSelectTab('HOME')}
+        onClick={() => {
+          if (isHomeActive) return;
+          handleTabClick('HOME');
+        }}
         aria-label="Home"
-        aria-current={activeTab === 'HOME' ? 'page' : undefined}
-        className={`relative flex h-[48px] w-[48px] items-center justify-center transition active:scale-95 ${
-          activeTab === 'HOME' ? 'opacity-100' : 'opacity-60 hover:opacity-90'
+        aria-current={isHomeActive ? 'page' : undefined}
+        className={`relative flex h-[48px] w-[48px] items-center justify-center transition ${
+          isHomeActive
+            ? 'cursor-default opacity-100'
+            : 'cursor-pointer opacity-60 hover:opacity-90 active:scale-95'
         }`}
       >
         <img
@@ -56,11 +68,13 @@ export const MobileFooter: React.FC<MobileFooterProps> = ({
 
       <button
         type="button"
-        onClick={() => onSelectTab('WRAPPED')}
+        onClick={() => handleTabClick('WRAPPED')}
         aria-label="Reading Wrapped e importar CSV"
         aria-current={activeTab === 'WRAPPED' ? 'page' : undefined}
-        className={`relative flex h-[48px] w-[48px] items-center justify-center transition active:scale-95 ${
-          activeTab === 'WRAPPED' ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+        className={`relative flex h-[48px] w-[48px] items-center justify-center transition ${
+          activeTab === 'WRAPPED'
+            ? 'cursor-default opacity-100'
+            : 'cursor-pointer opacity-70 hover:opacity-100 active:scale-95'
         }`}
       >
         {activeTab === 'WRAPPED' && <ActiveBookmarkBackdrop />}
@@ -75,11 +89,13 @@ export const MobileFooter: React.FC<MobileFooterProps> = ({
 
       <button
         type="button"
-        onClick={() => onSelectTab('CATALOG')}
+        onClick={() => handleTabClick('CATALOG')}
         aria-label="Catálogo comunitario"
         aria-current={activeTab === 'CATALOG' ? 'page' : undefined}
-        className={`relative flex h-[48px] w-[48px] items-center justify-center transition active:scale-95 ${
-          activeTab === 'CATALOG' ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+        className={`relative flex h-[48px] w-[48px] items-center justify-center transition ${
+          activeTab === 'CATALOG'
+            ? 'cursor-default opacity-100'
+            : 'cursor-pointer opacity-70 hover:opacity-100 active:scale-95'
         }`}
       >
         {activeTab === 'CATALOG' && <ActiveBookmarkBackdrop />}
@@ -94,11 +110,13 @@ export const MobileFooter: React.FC<MobileFooterProps> = ({
 
       <button
         type="button"
-        onClick={() => onSelectTab('PROFILE')}
+        onClick={() => handleTabClick('PROFILE')}
         aria-label="Perfil"
         aria-current={activeTab === 'PROFILE' ? 'page' : undefined}
-        className={`relative flex h-[48px] w-[48px] items-center justify-center transition active:scale-95 ${
-          activeTab === 'PROFILE' ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+        className={`relative flex h-[48px] w-[48px] items-center justify-center transition ${
+          activeTab === 'PROFILE'
+            ? 'cursor-default opacity-100'
+            : 'cursor-pointer opacity-70 hover:opacity-100 active:scale-95'
         }`}
       >
         {activeTab === 'PROFILE' && <ActiveBookmarkBackdrop />}
