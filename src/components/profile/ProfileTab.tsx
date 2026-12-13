@@ -26,7 +26,9 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
             Lector Invitado
           </h2>
           <p className="mt-0.5 truncate font-mono text-xs text-brand-muted-text">
-            Guest Session · {guestId.slice(0, 8)}
+            {guestId
+              ? `Guest Session · ${guestId.slice(0, 8)}`
+              : 'Iniciando sesión...'}
           </p>
         </div>
       </section>

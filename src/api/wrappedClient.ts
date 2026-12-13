@@ -124,20 +124,37 @@ export async function ensureGuestSession(
 
   pendingSessionPromise = (async () => {
     try {
-      const existingUserId =
-        readStoredGuestSession()?.userId ||
+      const storedSession = readStoredGuestSession();
+      const existingHeaderValue =
+        storedSession?.signedGuestId ||
+        storedSession?.userId ||
         localStorage.getItem(LEGACY_USER_ID_STORAGE_KEY) ||
         undefined;
 
       const headers: Record<string, string> = {};
-      if (existingUserId) {
-        headers['X-User-Id'] = existingUserId;
+      if (existingHeaderValue) {
+        headers['X-User-Id'] = existingHeaderValue;
       }
 
-      const res = await fetch(apiUrl('/api/v1/auth/guest-session'), {
+      let res = await fetch(apiUrl('/api/v1/auth/guest-session'), {
         method: 'POST',
         headers,
       });
+
+      // En producción estricta, el backend rechaza un X-User-Id sin firma (o con firma inválida) con 401.
+      // Si enviamos X-User-Id y fue rechazado, reintentamos sin header para emitir una sesión firmada nueva.
+      if (res.status === 401 && existingHeaderValue) {
+        try {
+          localStorage.removeItem(GUEST_SESSION_STORAGE_KEY);
+          localStorage.removeItem(LEGACY_USER_ID_STORAGE_KEY);
+        } catch {
+          // Ignore storage failures
+        }
+        res = await fetch(apiUrl('/api/v1/auth/guest-session'), {
+          method: 'POST',
+          headers: {},
+        });
+      }
 
       if (!res.ok) {
         return null;

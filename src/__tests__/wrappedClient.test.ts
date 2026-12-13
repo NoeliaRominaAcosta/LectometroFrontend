@@ -62,6 +62,42 @@ describe('wrappedClient — sesión firmada, 401 retry, 409 Conflict y RFC 7807'
     );
   });
 
+  it('reintenta POST /api/v1/auth/guest-session sin X-User-Id si el backend estricto rechaza con 401 un UUID sin firma', async () => {
+    localStorage.setItem(
+      'rw_anonymous_user_id',
+      'unsigned-legacy-uuid'
+    );
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        mockJsonResponse(
+          {
+            title: 'No autorizado',
+            status: 401,
+            detail:
+              'Sesión no firmada rechazada: se requiere un JWT o Guest UUID firmado',
+          },
+          401,
+          'application/problem+json'
+        )
+      )
+      .mockResolvedValueOnce(mockJsonResponse(sampleSession, 201));
+
+    const session = await ensureGuestSession();
+
+    expect(session).toEqual(sampleSession);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      '/api/v1/auth/guest-session',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {},
+      })
+    );
+  });
+
   it('renueva la sesión automáticamente ante 401 Unauthorized y reintenta la petición una vez', async () => {
     localStorage.setItem('rw_guest_session_v1', JSON.stringify(sampleSession));
 

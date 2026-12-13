@@ -10,7 +10,7 @@ import { ProfileTab } from './components/profile/ProfileTab';
 import {
   BookDto,
   ensureGuestSession,
-  getOrCreateAnonymousUserId,
+  getStoredGuestSession,
 } from './api/wrappedClient';
 
 const TAB_TITLES: Record<AppTab, string> = {
@@ -32,8 +32,8 @@ export const App: React.FC = () => {
   const [notificationToast, setNotificationToast] = useState<string | null>(
     null
   );
-  const [guestId, setGuestId] = useState<string>(() =>
-    getOrCreateAnonymousUserId()
+  const [guestId, setGuestId] = useState<string>(
+    () => getStoredGuestSession()?.userId ?? ''
   );
 
   // Detectar si el visitante entró mediante un enlace público /share/{shareToken}
