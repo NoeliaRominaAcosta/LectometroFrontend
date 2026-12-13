@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StoryDeck } from './components/stories/StoryDeck';
+import { BookDetailModal } from './components/catalog/BookDetailModal';
 import { ManualBookForm } from './components/catalog/ManualBookForm';
 import { MobileHeader } from './components/layout/MobileHeader';
 import { AppTab, MobileFooter } from './components/layout/MobileFooter';
@@ -29,6 +30,7 @@ export const App: React.FC = () => {
     null
   );
   const [wrappedRefreshKey, setWrappedRefreshKey] = useState(0);
+  const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const [notificationToast, setNotificationToast] = useState<string | null>(
     null
   );
@@ -114,6 +116,7 @@ export const App: React.FC = () => {
 
           {activeTab === 'CATALOG' && (
             <CatalogTab
+              refreshKey={catalogRefreshKey}
               onSelectBook={(book) => {
                 setSelectedCatalogBook(book);
                 setManualTitleSeed(null);
@@ -121,6 +124,10 @@ export const App: React.FC = () => {
               onCreateNewBook={(seed) => {
                 setSelectedCatalogBook(null);
                 setManualTitleSeed(seed);
+              }}
+              onStatusChanged={(_book, message) => {
+                setWrappedRefreshKey((prev) => prev + 1);
+                setNotificationToast(message);
               }}
             />
           )}
@@ -140,18 +147,39 @@ export const App: React.FC = () => {
 
         <MobileFooter activeTab={activeTab} onSelectTab={handleSelectTab} />
 
-        {/* Modal de Alta Manual / Marcar como leído */}
-        {(manualTitleSeed !== null || selectedCatalogBook !== null) && (
-          <ManualBookForm
-            initialTitle={manualTitleSeed ?? ''}
-            initialBook={selectedCatalogBook}
-            onClose={() => {
-              setManualTitleSeed(null);
+        {/* Ficha de solo lectura de un libro existente del catálogo */}
+        {selectedCatalogBook !== null && (
+          <BookDetailModal
+            book={selectedCatalogBook}
+            onClose={() => setSelectedCatalogBook(null)}
+            onUpdated={(_book, countsInWrapped, message) => {
               setSelectedCatalogBook(null);
+              setCatalogRefreshKey((prev) => prev + 1);
+              setWrappedRefreshKey((prev) => prev + 1);
+              setNotificationToast(message);
+              if (countsInWrapped) {
+                setActiveTab('WRAPPED');
+                setWrappedMode('DECK');
+              }
             }}
+            onRemoved={() => {
+              setSelectedCatalogBook(null);
+              setCatalogRefreshKey((prev) => prev + 1);
+              setWrappedRefreshKey((prev) => prev + 1);
+              setNotificationToast('Libro quitado de tu biblioteca.');
+            }}
+          />
+        )}
+
+        {/* Modal de Alta Manual solo para libros nuevos */}
+        {manualTitleSeed !== null && (
+          <ManualBookForm
+            initialTitle={manualTitleSeed}
+            currentUserId={guestId}
+            onClose={() => setManualTitleSeed(null)}
             onCreated={(_book, markedAsRead) => {
               setManualTitleSeed(null);
-              setSelectedCatalogBook(null);
+              setCatalogRefreshKey((prev) => prev + 1);
               if (markedAsRead) {
                 setWrappedRefreshKey((prev) => prev + 1);
                 setActiveTab('WRAPPED');

@@ -1,20 +1,88 @@
 import React, { useEffect, useState } from 'react';
-import { BookDto, searchCatalogBooks } from '../../api/wrappedClient';
-import { BookCheck, BookOpen, PlusCircle, Search } from 'lucide-react';
+import {
+  BookDto,
+  ReadingStatus,
+  deleteCommunityBook,
+  searchCatalogBooks,
+  updateBookReadingStatus,
+} from '../../api/wrappedClient';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Loader2,
+  PlusCircle,
+  Save,
+  Search,
+  Trash2,
+} from 'lucide-react';
+
+export const READING_STATUS_OPTIONS: Array<{
+  value: ReadingStatus;
+  label: string;
+}> = [
+  { value: 'TO_READ', label: 'Por leer' },
+  { value: 'READING', label: 'Leyendo' },
+  { value: 'READ', label: 'Leído' },
+  { value: 'ABANDONED', label: 'Abandonado' },
+];
+
+const STATUS_LABELS: Record<ReadingStatus, string> = {
+  TO_READ: 'Por leer',
+  READING: 'Leyendo',
+  READ: 'Leído',
+  ABANDONED: 'Abandonado',
+};
+
+function getStatusPillClasses(status?: ReadingStatus | null): string {
+  switch (status) {
+    case 'TO_READ':
+      return 'border-brand-warning-border bg-brand-warning-bg text-brand-warning-pressed';
+    case 'READING':
+      return 'border-brand-neutral-90 bg-brand-cream text-brand-neutral-100';
+    case 'READ':
+      return 'border-brand-success-pressed bg-brand-success-pressed text-brand-cream';
+    case 'ABANDONED':
+      return 'border-brand-danger-border bg-brand-danger-bg text-brand-danger-pressed';
+    default:
+      return 'border-brand-neutral-80 bg-brand-cream text-brand-gray-90';
+  }
+}
+
+function getLocalTodayIsoDate(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 interface CatalogTabProps {
+  refreshKey?: number;
   onSelectBook: (book: BookDto) => void;
   onCreateNewBook: (initialQuery: string) => void;
+  onStatusChanged?: (book: BookDto, message: string) => void;
 }
 
 export const CatalogTab: React.FC<CatalogTabProps> = ({
+  refreshKey = 0,
   onSelectBook,
   onCreateNewBook,
+  onStatusChanged,
 }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<BookDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [openMenuBookId, setOpenMenuBookId] = useState<string | null>(null);
+  const [pendingReadCard, setPendingReadCard] = useState<{
+    bookId: string;
+    status: ReadingStatus;
+    dateRead: string;
+    userRating: number;
+  } | null>(null);
+  const [updatingBookId, setUpdatingBookId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -49,7 +117,101 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
       active = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, refreshKey]);
+
+  const handleSelectStatus = async (book: BookDto, nextStatus: ReadingStatus) => {
+    setStatusError(null);
+
+    // Al elegir "Leído", mostramos solo la card compacta de fecha y calificación
+    if (nextStatus === 'READ') {
+      setPendingReadCard({
+        bookId: book.id,
+        status: nextStatus,
+        dateRead: book.userDateRead || getLocalTodayIsoDate(),
+        userRating: book.userRating ?? 5,
+      });
+      return;
+    }
+
+    setPendingReadCard(null);
+    setUpdatingBookId(book.id);
+
+    try {
+      const updated = await updateBookReadingStatus(book.id, nextStatus);
+      setResults((prev) => prev.map((b) => (b.id === book.id ? updated : b)));
+      setOpenMenuBookId(null);
+      onStatusChanged?.(
+        updated,
+        `Estado actualizado a "${STATUS_LABELS[nextStatus]}".`
+      );
+    } catch (err) {
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo actualizar el estado del libro'
+      );
+    } finally {
+      setUpdatingBookId(null);
+    }
+  };
+
+  const handleConfirmReadCard = async (book: BookDto) => {
+    if (!pendingReadCard || pendingReadCard.bookId !== book.id) return;
+    setStatusError(null);
+    setUpdatingBookId(book.id);
+
+    try {
+      const updated = await updateBookReadingStatus(
+        book.id,
+        pendingReadCard.status,
+        {
+          dateRead: pendingReadCard.dateRead,
+          userRating: pendingReadCard.userRating,
+        }
+      );
+      setResults((prev) => prev.map((b) => (b.id === book.id ? updated : b)));
+      setPendingReadCard(null);
+      setOpenMenuBookId(null);
+      onStatusChanged?.(
+        updated,
+        `Estado actualizado a "${STATUS_LABELS[pendingReadCard.status]}".`
+      );
+    } catch (err) {
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo guardar la lectura del libro'
+      );
+    } finally {
+      setUpdatingBookId(null);
+    }
+  };
+
+  const handleRemoveFromLibrary = async (book: BookDto) => {
+    setStatusError(null);
+    setUpdatingBookId(book.id);
+
+    try {
+      await deleteCommunityBook(book.id);
+      const updated: BookDto = {
+        ...book,
+        userReadingStatus: null,
+        userDateRead: null,
+        userRating: null,
+      };
+      setResults((prev) => prev.map((b) => (b.id === book.id ? updated : b)));
+      setOpenMenuBookId(null);
+      onStatusChanged?.(updated, 'Libro quitado de tu biblioteca.');
+    } catch (err) {
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo quitar el libro de tu biblioteca'
+      );
+    } finally {
+      setUpdatingBookId(null);
+    }
+  };
 
   const trimmedQuery = query.trim();
 
@@ -60,8 +222,8 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           Catálogo Comunitario
         </h2>
         <p className="mt-1 text-xs text-brand-muted-text">
-          Buscá un libro existente para marcarlo como leído o da de alta una
-          edición indie manualmente.
+          Buscá un libro existente para asignarle un estado de lectura o da de
+          alta una edición indie manualmente.
         </p>
 
         <div className="relative mt-3">
@@ -84,6 +246,12 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
           Registrar un libro indie o edición sin ISBN
         </button>
       </section>
+
+      {statusError && (
+        <div className="rounded-[8px] border border-brand-danger-border bg-brand-danger-bg p-3 text-center text-xs text-brand-danger-pressed">
+          {statusError}
+        </div>
+      )}
 
       {!loading && !searchError && results.length > 0 && (
         <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-brand-neutral-100">
@@ -126,44 +294,211 @@ export const CatalogTab: React.FC<CatalogTabProps> = ({
       )}
 
       <div className="flex flex-col gap-2.5">
-        {results.map((book) => (
-          <button
-            key={book.id}
-            type="button"
-            onClick={() => onSelectBook(book)}
-            className="group flex w-full items-center gap-3 rounded-[8px] bg-brand-gray-10 p-3 text-left shadow-brand-2 transition hover:ring-1 hover:ring-brand-neutral-90"
-          >
-            {book.coverUrl ? (
-              <img
-                src={book.coverUrl}
-                alt={book.title}
-                className="h-[60px] w-[42px] shrink-0 rounded-[2px] object-cover"
-              />
-            ) : (
-              <div className="flex h-[60px] w-[42px] shrink-0 items-center justify-center rounded-[2px] border border-brand-warning-focus bg-brand-cream text-brand-neutral-90">
-                <BookOpen className="h-4 w-4" />
+        {results.map((book) => {
+          const isUpdating = updatingBookId === book.id;
+          const isMenuOpen = openMenuBookId === book.id;
+          const currentLabel = book.userReadingStatus
+            ? STATUS_LABELS[book.userReadingStatus]
+            : 'Estado';
+
+          return (
+            <div
+              key={book.id}
+              className="rounded-[8px] bg-brand-gray-10 p-3 shadow-brand-2 transition hover:ring-1 hover:ring-brand-neutral-90"
+            >
+              <div className="flex w-full items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onSelectBook(book)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  {book.coverUrl ? (
+                    <img
+                      src={book.coverUrl}
+                      alt={book.title}
+                      className="h-[60px] w-[42px] shrink-0 rounded-[2px] object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-[60px] w-[42px] shrink-0 items-center justify-center rounded-[2px] border border-brand-warning-focus bg-brand-cream text-brand-neutral-90">
+                      <BookOpen className="h-4 w-4" />
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-serif text-sm text-brand-gray-100">
+                      {book.title}
+                    </p>
+                    <p className="truncate text-xs text-brand-muted-text">
+                      {book.author}
+                      {book.pageCount ? ` · ${book.pageCount} págs.` : ''}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[10px] text-brand-neutral-100">
+                      {book.isbn13}
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={`Estado de lectura de ${book.title}`}
+                  aria-expanded={isMenuOpen}
+                  disabled={isUpdating}
+                  onClick={() =>
+                    setOpenMenuBookId((prev) => {
+                      const next = prev === book.id ? null : book.id;
+                      if (next === null && pendingReadCard?.bookId === book.id) {
+                        setPendingReadCard(null);
+                      }
+                      return next;
+                    })
+                  }
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-[5px] border px-2.5 py-1.5 text-[11px] font-bold transition disabled:opacity-60 ${getStatusPillClasses(
+                    book.userReadingStatus
+                  )}`}
+                >
+                  {isUpdating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <>
+                      <span>{currentLabel}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          isMenuOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </>
+                  )}
+                </button>
               </div>
-            )}
 
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-serif text-sm text-brand-gray-100">
-                {book.title}
-              </p>
-              <p className="truncate text-xs text-brand-muted-text">
-                {book.author}
-                {book.pageCount ? ` · ${book.pageCount} págs.` : ''}
-              </p>
-              <p className="mt-0.5 font-mono text-[10px] text-brand-neutral-100">
-                {book.isbn13}
-              </p>
+              {isMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label={`Opciones de estado para ${book.title}`}
+                  className="mt-2.5 border-t border-brand-neutral-80/40 pt-2.5"
+                >
+                  <div className="flex flex-wrap gap-1.5">
+                    {READING_STATUS_OPTIONS.map((opt) => {
+                      const isSelected = book.userReadingStatus === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isSelected}
+                          disabled={isUpdating}
+                          onClick={() => handleSelectStatus(book, opt.value)}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition disabled:opacity-50 ${
+                            isSelected
+                              ? getStatusPillClasses(opt.value)
+                              : 'border-brand-neutral-80 bg-brand-cream text-brand-gray-90 hover:border-brand-neutral-90'
+                          }`}
+                        >
+                          {isSelected && <Check className="h-3 w-3" />}
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+
+                    {book.userReadingStatus && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={isUpdating}
+                        onClick={() => handleRemoveFromLibrary(book)}
+                        className="inline-flex items-center gap-1 rounded-full border border-brand-danger-border bg-brand-danger-bg px-2.5 py-1 text-[11px] font-bold text-brand-danger-pressed transition hover:bg-brand-danger-focus disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+
+                  {pendingReadCard?.bookId === book.id && (
+                    <div
+                      aria-label={`Registrar lectura de ${book.title}`}
+                      className="mt-2.5 space-y-2.5 rounded-xl border border-brand-warning-border/60 bg-brand-neutral-90 p-3 text-brand-gray-10"
+                    >
+                      <p className="text-[11px] font-semibold text-brand-warning-bg">
+                        Registrar como «{STATUS_LABELS[pendingReadCard.status]}»
+                        y sumar a tu Wrapped
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] text-brand-warning-bg">
+                            Fecha de lectura
+                          </label>
+                          <input
+                            type="date"
+                            aria-label="Fecha de lectura"
+                            value={pendingReadCard.dateRead}
+                            onChange={(e) =>
+                              setPendingReadCard((prev) =>
+                                prev
+                                  ? { ...prev, dateRead: e.target.value }
+                                  : prev
+                              )
+                            }
+                            className="mt-1 w-full rounded-lg border border-brand-success-border bg-brand-gray-10 px-2 py-1.5 text-xs text-brand-gray-100 focus:border-brand-warning-border focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-brand-warning-bg">
+                            Tu calificación (1-5 ★)
+                          </label>
+                          <select
+                            aria-label="Tu calificación"
+                            value={pendingReadCard.userRating}
+                            onChange={(e) =>
+                              setPendingReadCard((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      userRating: Number(e.target.value),
+                                    }
+                                  : prev
+                              )
+                            }
+                            className="mt-1 w-full rounded-lg border border-brand-success-border bg-brand-gray-10 px-2 py-1.5 text-xs text-brand-gray-100 focus:border-brand-warning-border focus:outline-none"
+                          >
+                            {[5, 4, 3, 2, 1].map((r) => (
+                              <option key={r} value={r}>
+                                {r} ★
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => setPendingReadCard(null)}
+                          className="rounded-lg border border-brand-neutral-80 bg-brand-gray-10 py-1.5 text-xs font-semibold text-brand-gray-90 hover:bg-brand-gray-20 disabled:opacity-50"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() => handleConfirmReadCard(book)}
+                          className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-warning-pressed py-1.5 text-xs font-bold text-brand-gray-10 hover:bg-brand-warning-border hover:text-brand-success-pressed disabled:opacity-50"
+                        >
+                          {isUpdating ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Save className="h-3.5 w-3.5" />
+                          )}
+                          Guardar lectura
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-[4px] bg-brand-success-pressed px-2.5 py-1.5 text-[11px] font-bold text-brand-cream transition group-hover:bg-brand-success-main">
-              <BookCheck className="h-3.5 w-3.5" />
-              Leído
-            </span>
-          </button>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

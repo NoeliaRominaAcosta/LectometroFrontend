@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   ApiProblemError,
+  deleteCommunityBook,
   ensureGuestSession,
   fetchWrappedByYear,
   requestCsvPresignedUrl,
@@ -219,5 +220,52 @@ describe('wrappedClient — sesión firmada, 401 retry, 409 Conflict y RFC 7807'
       });
       return true;
     });
+  });
+
+  it('deleteCommunityBook envía DELETE /api/v1/catalog/books/{id} autenticado y acepta 204 No Content', async () => {
+    localStorage.setItem('rw_guest_session_v1', JSON.stringify(sampleSession));
+
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(deleteCommunityBook('book-123')).resolves.toBeUndefined();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/catalog/books/book-123',
+      expect.objectContaining({
+        method: 'DELETE',
+        headers: expect.objectContaining({
+          Authorization: `Bearer ${sampleSession.token}`,
+          'X-User-Id': sampleSession.signedGuestId,
+        }),
+      })
+    );
+  });
+
+  it('deleteCommunityBook propaga ApiProblemError ante 403/409 del backend', async () => {
+    localStorage.setItem('rw_guest_session_v1', JSON.stringify(sampleSession));
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      mockJsonResponse(
+        {
+          title: 'Forbidden',
+          status: 403,
+          detail: 'Solo el creador puede eliminar este libro',
+        },
+        403,
+        'application/problem+json'
+      )
+    );
+
+    await expect(deleteCommunityBook('book-999')).rejects.toSatisfy(
+      (err: unknown) => {
+        expect(err).toBeInstanceOf(ApiProblemError);
+        const apiErr = err as ApiProblemError;
+        expect(apiErr.status).toBe(403);
+        expect(apiErr.detail).toBe('Solo el creador puede eliminar este libro');
+        return true;
+      }
+    );
   });
 });

@@ -248,6 +248,12 @@ export interface WrappedPayload {
   };
 }
 
+export type ReadingStatus =
+  | 'TO_READ'
+  | 'READING'
+  | 'READ'
+  | 'ABANDONED';
+
 export interface BookDto {
   id: string;
   isbn13: string;
@@ -262,6 +268,9 @@ export interface BookDto {
   source: string;
   createdByUserId?: string | null;
   createdAt?: string;
+  userReadingStatus?: ReadingStatus | null;
+  userDateRead?: string | null;
+  userRating?: number | null;
 }
 
 export interface CreateCommunityBookPayload {
@@ -277,6 +286,7 @@ export interface CreateCommunityBookPayload {
     enabled: boolean;
     dateRead: string;
     userRating: number;
+    status?: ReadingStatus;
   };
 }
 
@@ -476,4 +486,44 @@ export async function createCommunityBook(
     );
   }
   return (await res.json()) as BookDto;
+}
+
+export async function updateBookReadingStatus(
+  bookId: string,
+  status: ReadingStatus,
+  options?: { dateRead?: string; userRating?: number }
+): Promise<BookDto> {
+  const res = await authenticatedFetch(
+    `/api/v1/catalog/books/${encodeURIComponent(bookId)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status,
+        ...(options?.dateRead ? { dateRead: options.dateRead } : {}),
+        ...(options?.userRating ? { userRating: options.userRating } : {}),
+      }),
+    }
+  );
+  if (!res.ok) {
+    throw await parseApiError(
+      res,
+      'No se pudo actualizar el estado de lectura'
+    );
+  }
+  return (await res.json()) as BookDto;
+}
+
+export async function deleteCommunityBook(bookId: string): Promise<void> {
+  const res = await authenticatedFetch(
+    `/api/v1/catalog/books/${encodeURIComponent(bookId)}`,
+    {
+      method: 'DELETE',
+    }
+  );
+  if (!res.ok) {
+    throw await parseApiError(
+      res,
+      'Error al eliminar el libro del catálogo'
+    );
+  }
 }
